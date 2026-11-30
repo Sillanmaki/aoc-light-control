@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import urllib.request
 import sys
+import shutil
 
 ROOT = Path(__file__).resolve().parent
 BLOB = '5a6fc4c86df86b24cd8e9863460b388b1f7451d4'
@@ -45,8 +46,11 @@ def main():
     cache.write_bytes(data)
     # Normalize line endings for known anchors.
     source = data.decode('utf-8').replace('\r\n', '\n')
-    backend = (ROOT / 'aoc_backend.py').read_text(encoding='utf-8')
+    backend = (ROOT / 'aoc_adapter.py').read_text(encoding='utf-8')
     result = patch(source, backend)
+    # Bundle the exact local core; no runtime downloads or third-party dependencies.
+    shutil.copytree(ROOT.parents[1] / 'aoc_light_control', ROOT / 'aoc_light_control',
+                    dirs_exist_ok=True, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
     (ROOT / 'glowback.py').write_text(result, encoding='utf-8')
     print('Built Glowback AOC preview from verified upstream blob:', BLOB)
     print('Next: run start-aoc.cmd or list-aoc.cmd')

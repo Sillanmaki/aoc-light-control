@@ -1,66 +1,101 @@
 # AOC Light Control
 
-Unofficial open-source lighting control for AOC monitors. Reverse-engineered Light FX protocol, device drivers and third-party integrations.
-
-Control the built-in RGB lighting of supported AOC monitors without G-Menu. The first implementation adds native WinUSB support to [Glowback](https://github.com/Ilyomix/glowback), enabling screen-reactive ambient lighting.
+Independent, unofficial RGB control for the AOC AG276UZD, using its existing
+Windows WinUSB interface. No G-Menu, Glowback, new driver or third-party Python
+dependency is required for the command-line controller.
 
 ## Compatibility
 
-| Monitor | USB VID:PID | Status |
+| Monitor | USB interface | Support |
 | --- | --- | --- |
-| AOC AGON PRO AG276UZD | 05F6:AC37 | Hardware-tested |
-| Other AOC monitors | Varies | Not tested |
+| AOC AGON PRO AG276UZD | 05F6:AC37 MI_00 | One verified protocol, one RGB zone |
+| Other AOC models | Varies | Unverified; do not infer support from USB product names |
 
-The tested USB device reports a product name containing AG276QZD2 even though the actual monitor is AG276UZD. Do not infer support from that string. Other models with matching WinUSB identifiers may work, but firmware and protocol compatibility must be established before enabling them. AG276QZD2 has separately documented native HID LampArray support in Glowback.
+The tested device reports an AG276QZD2 product string even though the physical
+monitor is AG276UZD. That string does not prove compatibility with AG276QZD2.
+The vendor HID interface MI_02 is not used by this implementation.
 
-## Current features
+## Standalone use
 
-- Direct RGB control using the existing Windows WinUSB driver.
-- One logical color zone, whole-screen average ambient lighting.
-- Maximum hardware brightness with software RGB brightness adjustment.
-- Approximately 30 updates per second in the continuous protocol benchmark (29.29 Hz measured at a 30 Hz target; maximum-brightness revision separately confirmed working).
-- Glowback's screen capture, HDR processing, color settings and profiles.
+Requires Windows 10/11, Python 3.9+ and the monitor's USB upstream cable.
+Download and extract this repository, then run from its root:
 
-## Try the Glowback preview
+```powershell
+python -m aoc_light_control list
+python -m aoc_light_control diagnose --json
+python -m aoc_light_control color FF0000 --seconds 5
+python -m aoc_light_control color 00FF00
+python -m aoc_light_control off
+python -m aoc_light_control release
+```
 
-Requires Windows 10/11, Python 3.9+ with the Windows Python launcher, the monitor USB upstream cable, and internet access on first build.
+Close other lighting controllers before color, off or release commands. Discovery
+and diagnostics do not open WinUSB or change the LEDs. They omit device paths and
+serial identifiers. Use `--device 2` to select the second listed unit.
 
-1. Download this repository as a ZIP and extract it.
-2. Exit G-Menu, OpenRGB and any running Glowback instance.
-3. Open `integrations/glowback` and run `list-aoc.cmd`.
-4. Check for the supported device and AG276UZD screen.
-5. Run `start-aoc.cmd` to open the preview.
-6. Quit through the tray or run `stop-aoc.cmd`. Use G-Menu to restore the previous lighting if necessary.
+A color/off command without a duration sends one update and closes its handles
+without a release. Timed color sends the captured release sequence afterwards,
+including on Ctrl+C. Release does not guarantee restoration of the previous
+G-Menu effect.
 
-The builder fetches a pinned Glowback 0.8.0 source blob and checks its Git blob hash before patching it. It does not replace the original installation or install a driver. Do not run both versions together. Preview settings/logs use a separate folder.
+For Python integrations:
 
-## Development
+```python
+from aoc_light_control import LightFXController
+from aoc_light_control.winusb import enumerate_devices
 
-- [Protocol notes](docs/protocol.md): captured control-transfer structure, brightness, timing and known limitations.
-- [Glowback integration](integrations/glowback): WinUSB backend, reproducible preview builder and launchers.
+devices = enumerate_devices()
+controller = LightFXController.open(devices[0].path)
+try:
+    controller.set_color((255, 0, 128))
+    # Send further colours here; sequence starts are limited to at most 30 Hz.
+finally:
+    try:
+        controller.release()
+    finally:
+        controller.close()
+```
 
-Run the eight protocol/mock tests from the integration directory with `python test_backend.py`. These tests do not exercise physical USB hardware.
+The transport opens only the verified interface, with exclusive ownership.
+The protocol is still a reverse-engineered implementation, not a vendor SDK.
 
-Manual hardware testing on AG276UZD, confirmed by the maintainer on 2026-11-30: sleep/wake, USB reconnect, pause/exit and sustained HDR/game usage passed. These results are separate from the automated protocol/mock tests and do not establish compatibility with other monitor models.
+## Glowback preview
 
-## Roadmap
+Use the [maintained AOC fork](https://github.com/Sillanmaki/glowback/tree/chatgpt/aoc-standalone)
+for screen-reactive lighting, HDR, brightness, profiles and its tray UI.
+The fork bundles a reviewed, pinned copy of this package and a thin adapter.
+The older `integrations/glowback/build.py` preview is retained for reproducibility.
 
-- [x] Reverse-engineer static RGB updates and hardware brightness.
-- [x] Validate continuous RGB updates on AG276UZD.
-- [x] Publish a working Glowback preview.
-- [x] Verify sleep/wake, USB reconnect, pause/exit and sustained HDR/game usage.
-- [ ] Prepare an upstream Glowback pull request.
-- [ ] Extract a reusable C++ protocol implementation and contribute OpenRGB support.
-- [ ] Investigate native Hyperion and HyperHDR integrations.
-- [ ] Research individual LED control and additional monitor models.
-- [ ] Explore Windows Dynamic Lighting compatibility.
+## Validation and development
 
-## Contributing
+```powershell
+python -m unittest discover -s tests -v
+python integrations/glowback/test_backend.py
+```
 
-Compatibility reports are welcome. Include the exact monitor model, firmware version if available, USB VID/PID/interface, Windows version, and observed behavior. Do not post unsanitized USB captures or personal device identifiers. Do not experiment with arbitrary register writes or firmware updates.
+The automated tests exercise captured packets, lifecycle, WinUSB failure handling
+and the CLI with mocked transports. They do not establish physical compatibility.
 
-## License and attribution
+The original AG276UZD protocol and earlier Glowback preview have hardware
+validation. **This standalone-core refactor still needs a fresh hardware test**,
+particularly exclusive USB access, sleep/wake and reconnect.
+See [development and test notes](docs/development.md) and the
+[observed protocol](docs/protocol.md).
 
-Original project code and documentation are MIT-licensed; see [LICENSE](LICENSE). Glowback is an independent MIT-licensed project by [Ilyomix](https://github.com/Ilyomix/glowback). The preview patches its source locally; Glowback itself is not distributed in this repository. Preserve upstream license notices when distributing modified Glowback.
+Individual LED control, additional models, an OpenRGB SDK bridge and a Windows
+LampArray driver are separate future work. This version exposes one RGB zone.
 
-AOC and Light FX are names used to identify the relevant products and feature. This project is not affiliated with or endorsed by AOC.
+## Contributing and licence
+
+AOC protocol and transport changes belong in `aoc_light_control`; the canonical
+Glowback adapter is `integrations/glowback/aoc_adapter.py`. Do not maintain a
+second independent protocol implementation in a downstream application.
+
+Include the physical monitor model, firmware if available, Windows version,
+USB VID/PID/interface and visible test results in compatibility reports.
+Do not publish unsanitised device identifiers or experiment with arbitrary
+register writes or firmware updates.
+
+MIT-licensed; see [LICENSE](LICENSE). AOC and Light FX identify the relevant
+products. This project is not affiliated with AOC. Glowback is independently
+MIT-licensed by [Ilyomix](https://github.com/Ilyomix/glowback).

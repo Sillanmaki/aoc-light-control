@@ -2,6 +2,10 @@ __pycache__/
 *.pyc
 integrations/glowback/glowback.py
 integrations/glowback/upstream-glowback.py
+integrations/glowback/aoc_light_control/
+build/
+dist/
+*.egg-info/
 *.pcap
 *.pcapng
 *.log

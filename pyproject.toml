@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aoc-light-control"
+version = "0.1.0"
+description = "Independent WinUSB RGB control for the AOC AG276UZD"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+
+[project.scripts]
+aoc-light-control = "aoc_light_control.cli:main"
+
+[tool.setuptools]
+packages = ["aoc_light_control"]
