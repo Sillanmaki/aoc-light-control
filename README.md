@@ -22,7 +22,7 @@ Without `--seconds`, a colour command closes its handles without sending release
 Timed colour sends the captured release sequence afterwards. Restoring a previous
 G-Menu effect is not guaranteed.
 
-For screen-reactive lighting, use [Glowback AOC](https://github.com/Sillanmaki/glowback/tree/chatgpt/aoc-standalone).
+For screen-reactive lighting, use [Glowback AOC](https://github.com/Sillanmaki/glowback).
 Its Windows installer includes this module and the Python runtime.
 
 ## Compatibility
