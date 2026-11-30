@@ -32,7 +32,7 @@ Requires Windows 10/11, Python 3.9+ with the Windows Python launcher, the monito
 5. Run `start-aoc.cmd` to open the preview.
 6. Quit through the tray or run `stop-aoc.cmd`. Use G-Menu to restore the previous lighting if necessary.
 
-The builder fetches a pinned Glowback 0.8.0 source blob and checks its Git blob hash before patching it. It does not replace the original installation or install a driver. Do not run both versions together. Preview settings/logs use a separate folder. Do not install or enable its autostart until lifecycle tests are complete.
+The builder fetches a pinned Glowback 0.8.0 source blob and checks its Git blob hash before patching it. It does not replace the original installation or install a driver. Do not run both versions together. Preview settings/logs use a separate folder.
 
 ## Development
 
@@ -41,12 +41,14 @@ The builder fetches a pinned Glowback 0.8.0 source blob and checks its Git blob 
 
 Run the eight protocol/mock tests from the integration directory with `python test_backend.py`. These tests do not exercise physical USB hardware.
 
+Manual hardware testing on AG276UZD, confirmed by the maintainer on 2026-11-30: sleep/wake, USB reconnect, pause/exit and sustained HDR/game usage passed. These results are separate from the automated protocol/mock tests and do not establish compatibility with other monitor models.
+
 ## Roadmap
 
 - [x] Reverse-engineer static RGB updates and hardware brightness.
 - [x] Validate continuous RGB updates on AG276UZD.
 - [x] Publish a working Glowback preview.
-- [ ] Verify sleep/wake, USB reconnect, pause/exit and sustained HDR/game usage.
+- [x] Verify sleep/wake, USB reconnect, pause/exit and sustained HDR/game usage.
 - [ ] Prepare an upstream Glowback pull request.
 - [ ] Extract a reusable C++ protocol implementation and contribute OpenRGB support.
 - [ ] Investigate native Hyperion and HyperHDR integrations.

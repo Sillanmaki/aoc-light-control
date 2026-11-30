@@ -37,4 +37,6 @@ Continuous seven-write testing using the earlier brightness prefix produced 14.9
 
 The static update controls one logical RGB zone. An earlier failed update briefly left LEDs in different colors; a subsequent group test did not establish independent addressing. Internal firmware effects do not prove host-streamed per-LED control. No unobserved register writes or firmware changes are recommended.
 
-Raw USB captures are not distributed in this repository. Other AOC models, individual LED addressing, recovery after sleep/disconnection, and restoration of the previous effect require further validation.
+Manual hardware testing on AG276UZD, confirmed by the maintainer on 2026-11-30, passed sleep/wake, USB reconnect, pause/exit and sustained HDR/game usage. Restoration of a specific previous G-Menu effect has not been separately recorded.
+
+Raw USB captures are not distributed in this repository. Other AOC models and individual LED addressing require further validation.
